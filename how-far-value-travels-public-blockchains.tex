@@ -1,0 +1,615 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,longtable,array}
+\usepackage{microtype}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={How far and how fast value travels on public blockchains},
+  pdfauthor={Yitzchak Shmalo}}
+
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[lemma]{Definition}
+\newtheorem{example}[lemma]{Example}
+\makeatletter\newcommand{\tablerows}[1]{\@@input #1 }\makeatother
+
+\title{How far and how fast value travels\\ on public blockchains}
+\author{Yitzchak Shmalo\thanks{Einstein Institute of Mathematics and the Rachel and Selim Benin School of Computer
+Science and Engineering, The Hebrew University of Jerusalem, Jerusalem, Israel. Work done while in research
+partnership with Axia (BRAG Research Partnership).}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We follow randomly drawn large receipts forward through the public ledgers of seventeen chains under two
+tracing rules, and report totals only: how often the value moves, how soon, and where it is when the window
+ends. On seven chains read in detail between 70 and 99.8 per cent of the traced value moves at least once,
+while the share that makes five moves ranges from 4 to 58 per cent. On these seven the proportional rule
+and first in, first out agree within one point on whether value moved. Two assumptions matter far more: the balances held
+before the window, and when a busy account is treated as a pool. We show that a large enough opening
+balance stops all value under first in, first out, and that what one recipient gets is not monotone in it. Joining the records of
+three bridge protocols raises the share of bridged receipts that make five moves from 8 to 12 per cent.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+A public blockchain records every transfer, so one can ask of any sum where it went next. The answer depends
+on a convention, because units of money inside an account carry no labels, and on where one stops following,
+because value that enters an exchange or a pool is mixed with that of many owners. Tracing rules have been
+studied for theft and fraud, mostly on Bitcoin. We ask a plainer question about ordinary traffic:
+for a receipt chosen at random, how far does its value travel in a few days, how quickly, and how much does
+the answer depend on the choices made to compute it?
+
+The measurement covers Bitcoin, Ethereum, BNB Chain, Tron, the XRP Ledger, Arbitrum and Base in detail, and
+Litecoin, Dogecoin, Bitcoin Cash, Dash, Zcash (transparent outputs), Polygon, Avalanche, TON (The Open
+Network), Provenance and Aptos more briefly. The traced assets are the native coins and, on some chains, the
+dollar tokens USDC, USDT and RLUSD. Much of what is measured depends on the unknown balances before the
+window. We prove that under first in, first out an opening balance at least equal to everything paid out stops all marked
+value (Lemma~\ref{lem:stop}); on one account a larger opening balance never increases what has left
+(Lemma~\ref{lem:mono}); and no such monotonicity holds for what a particular recipient gets
+(Example~\ref{ex:nonmono}). Section~\ref{sec:model} fixes the ledger model and proves the three elementary facts
+about opening balances that explain part of the numbers. Section~\ref{sec:data} describes the data,
+Sections~\ref{sec:results} and~\ref{sec:cross} the results on one chain and across chains,
+Section~\ref{sec:limits} the limits of the measurement and Section~\ref{sec:open} open problems.
+
+\subsection{Related work}\label{sec:related}
+Transaction graphs of Bitcoin were studied early on \cite{reid,meiklejohn}. M\"oser, B\"ohme and Breuker
+\cite{moser} defined the poison and proportional (``haircut'') blacklisting rules and mentioned first in, first
+out. Anderson, Shumailov and Ahmed \cite{anderson} argued for first in, first out on legal grounds, following
+\emph{Clayton's case}, and Tironsakkul et al.\ \cite{tironsakkul19,tironsakkul20} compared further rules on
+thefts and followed value through mixers. Ahmed-Rengers, Shumailov and Anderson \cite{ahmedrengers} show how
+stolen coins diffuse, and Kosyfaki and Mamoulis \cite{provenance} track the origin of quantities in temporal
+networks under several selection policies. On account ledgers, Wu et al.\ \cite{tracer} rank accounts by a
+local push that respects time and token type, building on the approximate PageRank of Andersen, Chung and
+Lang \cite{acl}. Links between ledgers were traced by Yousaf, Kappos and Meiklejohn \cite{yousaf}, and bridge
+transfers are matched in \cite{yan,connector,abctracer}; see the survey \cite{sok}. Address clustering
+\cite{meiklejohn,victor} is not used here. How long money rests before it moves again has been studied for
+its velocity: Smith \cite{smith} measures the average dormancy of bitcoins, and Zhang, Chegeni and Tessone
+\cite{velocity} estimate velocity from the distribution of holding times. Our earlier work studies how integer rounding propagates under the
+two rules on unspent outputs \cite{note} and measures fragmentation and reach on the Bitcoin ledger
+\cite{flows}. Here we compare chains, vary the two assumptions and join the records of bridges.
+
+\section{Ledgers, rules and two assumptions}\label{sec:model}
+
+We describe the two kinds of ledger, the two rules and the point where a trace stops, and then what the
+unknown opening balances can do.
+
+\subsection{Account ledgers}\label{sec:accounts}
+An account ledger is a finite set of accounts and assets and a sequence of transactions, each a set of
+transfers. All transfers of one asset are netted within a transaction, account by account, so that a router
+which receives and passes on in the same transaction drops out. Fix an account $a$ and an asset, and let
+$d_1,d_2,\dots,d_T$ be its \phantomsection\label{n:net}net changes in the transactions that touch it, in chain order, positive
+for a receipt and negative for a payment.
+
+The balance before the window is not known. An \phantomsection\label{n:open}\emph{opening balance} $B\ge 0$ is admissible if
+$B+d_1+\dots+d_n\ge 0$ for every $n$, and the balance after $n$ changes is $b_n=B+d_1+\dots+d_n$.
+\phantomsection\label{n:out}Write $O$ for the sum of all payments, $O=\sum_{t}\max(-d_t,0)$.
+
+\begin{lemma}\label{lem:small}
+The admissible opening balances are exactly the $B\ge B^\ast$, where
+\[
+B^\ast=\max\Bigl(0,\ \max_{n\le T}\bigl(-(d_1+\dots+d_n)\bigr)\Bigr).
+\]
+\end{lemma}
+\begin{proof}
+The condition says that $B\ge-(d_1+\dots+d_n)$ for every $n$, together with $B\ge0$.
+\end{proof}
+We call $B^\ast$ the \phantomsection\label{n:bstar}\emph{smallest} opening balance and $B^{+}=B^\ast+O$ the
+\phantomsection\label{n:bplus}\emph{larger} one. The measurement uses $B^\ast$ and repeats with $B^{+}$ as a check.
+
+\subsection{The two rules}\label{sec:rules}
+A traced \phantomsection\label{n:receipt}\emph{receipt} is one payment into an account. It carries one unit of marked value,
+split as the money is split. Under the \phantomsection\label{n:prop}\emph{proportional rule}, when an account with balance
+$b$, of which $m\le b$ is marked, makes a payment of size $p\le b$, the payment carries marked value $mp/b$. Under \phantomsection\label{n:fifo}\emph{first in, first out} the balance is a
+queue, the opening balance at its head, and a payment takes the oldest units with their marks.
+
+\phantomsection\label{n:split}In a transaction with several payers and payees of one asset, the marked value taken from all the
+payers is pooled and divided among the payees in proportion to what they receive. If the sender of a
+transaction gives one asset and receives another, this is a \phantomsection\label{n:swap}\emph{swap}: the marked value moves to
+the asset received, stays with the same owner and does not count as a move; if several assets are received it
+is split equally among them. Otherwise, marked value that arrives at a new owner has made one more
+\phantomsection\label{n:move}\emph{move}; moves beyond the twelfth are counted as twelve. A swap made for someone by a third
+party is not recognised, and fees paid in the native coin of an account chain are not followed.
+
+\subsection{Unspent outputs}\label{sec:utxo}
+On Bitcoin and the chains built like it, marked value sits on an unspent output. When the output is spent it
+is divided over the outputs of the spending transaction and its fee, in proportion to their values or along
+the order of inputs and outputs. An output paid to an address that is also among the inputs is
+\phantomsection\label{n:change}\emph{change} and does not count as a move; change sent to a new address cannot be told from a
+payment. No balances have to be assumed.
+
+\subsection{Where a trace stops}\label{sec:hubs}
+An account that dealt with at least $h$ different counterparties in the window (on unspent-output chains, an
+address in at least $h$ transactions) is a \phantomsection\label{n:hub}\emph{hub}: exchanges, pools, bridges and large
+contracts fall in this class. Value that reaches a hub is counted there and not followed. We take $h=1000$
+and also $h=100$ and $h=10000$. Value sent to the zero address is counted as \phantomsection\label{n:dest}destroyed, value
+taken in a transaction with no recipient as \phantomsection\label{n:unmatched}unmatched, and a part smaller than $10^{-4}$ of
+a receipt that arrives at an ordinary account is set aside as \phantomsection\label{n:dust}\emph{dust}.
+
+\begin{proposition}\label{prop:cons}
+Under either rule, at every time the marked value in ordinary accounts, at hubs, destroyed, unmatched and set
+aside as dust adds up to the number of traced receipts received so far.
+\end{proposition}
+\begin{proof}
+It suffices to check one transaction. The amounts taken from the payers are added to the pool of the asset,
+and the pool is divided among the payees with weights that sum to one; if there is no payee it is counted as
+unmatched. In a swap the amounts taken from the sender are added to what the sender receives with weights
+that again sum to one. A part that is not left in an ordinary account is recorded at a hub, as destroyed or
+as dust. Nothing else changes the marked value, except a new receipt, which adds one.
+\end{proof}
+Every run checks this identity numerically.
+
+\subsection{What the opening balance can do}\label{sec:opening}
+The next statements concern one account and one asset, with no swaps, with the receipts, the payments and the
+marked value carried by each receipt held fixed, and with an unmarked opening balance $B\ge B^\ast$.
+
+\begin{lemma}\label{lem:stop}
+Under first in, first out, if $B\ge O$ then no marked value ever leaves the account.
+\end{lemma}
+\begin{proof}
+The $B$ opening units are older than everything received, and the account pays out $O\le B$ units in all.
+\end{proof}
+
+In words, the units the account already held are spent first and stand between the marked units and the
+way out. A larger buffer of this kind also dilutes under the proportional rule.
+
+\begin{lemma}\label{lem:mono}
+Under either rule, the marked value that has left the account after $n$ changes does not increase when $B$
+increases.
+\end{lemma}
+\begin{proof}
+Under first in, first out, line up the opening balance and then the receipts in order of arrival. The
+payments consume this line from the front, so after $n$ changes exactly the first $P_n$ units have left,
+where $P_n$ is the total paid. The units of the receipts among them are those in the first
+$\max(P_n-B,0)$ places after the opening balance, a set that shrinks as $B$ grows. Under the proportional
+rule let $m_n$ be the marked value left after $n$ changes. A receipt adds the same amount for every $B$. A
+payment of $p$ multiplies $m$ by $1-p/b$, where $b\ge p$ is the balance before it, and this factor increases
+with $B$. By induction $m_n$ does not decrease with $B$, and the value that has left equals the marked value
+received minus $m_n$.
+\end{proof}
+
+\begin{example}\label{ex:nonmono}
+What one recipient gets is not monotone. An account receives a traced receipt of one unit, pays one unit to
+an account $H$, receives one unmarked unit and pays one unit to a second account $D$; here $B^\ast=0$. Under first in, first out $D$
+receives marked value $0$, $1$ and $0$ for $B=0,1,2$. Under the proportional rule $D$ receives $0$ for $B=0$
+and $1/4$ for $B=1$. So the share of value that travels along a particular path, or makes a given number of
+moves through it, can rise or fall with the opening balance.
+\end{example}
+
+\section{Data}\label{sec:data}
+Table~\ref{tab:data} lists the sources. The public blockchain data of Amazon Web Services (AWS) \cite{aws} is read in place from the
+region where it is stored. Tron, Polygon and Avalanche are read from public nodes, which keep only recent
+history, and the five coins of Section~\ref{sec:further} from the daily dumps of Blockchair \cite{blockchair}.
+We found no free source of Solana history large enough for this measurement. The files read come to about
+218 GB as published; the repository of Section~\ref{sec:code} lists each of them.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{5.3cm}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+chain & source & window & assets traced\\
+\midrule
+Bitcoin & AWS: transactions & 7 days from 1 Dec & BTC\\
+Ethereum & AWS: transactions, traces, token transfers & 7 days from 1 Dec & ETH, USDC, USDT\\
+BNB Chain & AWS: transactions & 7 days from 1 Dec & BNB\\
+XRP Ledger & AWS (SonarX): transfers & 7 days from 1 Dec & XRP, RLUSD\\
+Arbitrum & AWS (SonarX): transactions, transfers & 7 days from 1 Dec & USDC, USDT\\
+Base & AWS (SonarX): transactions, transfers & 3 days from 1 Dec & USDC\\
+Tron & transfer logs from a public node & last 72 hours before the run & USDT\\
+\midrule
+five coins & Blockchair daily dumps & 7 days from 1 Dec & the coin\\
+Polygon, Avalanche & transfer logs from a public node & about one day from 23 Dec & USDC, USDT\\
+TON & AWS & 1 Dec & TON\\
+Provenance & AWS (SonarX) & 7 days from 1 Dec & HASH, USDC\\
+Aptos & AWS (SonarX) & 2 days from 1 July 2025 & APT\\
+\bottomrule
+\end{tabular}
+\caption{Sources and windows. All dates are in 2026 unless stated.}\label{tab:data}
+\end{table}
+
+\paragraph{Three traps in the raw tables.}
+The Ethereum token transfer table writes an account as a 32-byte word of the event log while other tables
+write the 20-byte address; joined as they stand, one account becomes two and no swap is seen. Some daily
+folders hold two copies of the export, so every row appears twice. The Arbitrum and Base transfer tables
+lack transfers of the native coin made inside contract calls, so on those chains only tokens are followed
+(wrapped ether is followed, so that a swap into it is recognised, but none is traced); a swap of a token into
+native ether is then not seen as a swap.
+
+\paragraph{The sender of a transaction.}
+It is read from the transaction tables for Ethereum, BNB Chain, Arbitrum and Base. The other logs give no
+sender, and the payer of the first followed transfer stands in for it; this is often but not always the
+signer. The stand-in decides which receipts count as sent by someone else and which transactions count as the
+sender's own swap. On TON the sender is the wallet that received the outside message.
+
+\paragraph{Receipts and intervals.}
+For each asset up to 2000 receipts are drawn uniformly from those received by ordinary accounts early in the
+window, in a transaction sent by someone else (on unspent-output chains, paid to an address that is not among
+the inputs), of at least 10 ETH, 40 BNB, 1 BTC, 10\,000 XRP or RLUSD, 100\,000 USDC or USDT, 100 LTC,
+100\,000 DOGE, 50 BCH, 500 DASH, 50 ZEC, 10\,000 TON, 1000 APT or 10\,000 HASH. Early means the first day for
+data read from AWS or Blockchair in windows of several days, and the first quarter of the window for TON and
+for the node logs. Each receipt has the same weight whatever its size. The receipts are split into
+\phantomsection\label{n:batch}20 batches, and the figures after $\pm$ are 95 per cent intervals from the spread of the batch
+means. They describe the sampling of receipts within one window, not the variation between weeks.
+
+\section{Results on one chain}\label{sec:results}
+Unless stated, figures are per cent of the traced value under the proportional rule, with $h=1000$ and the
+smallest opening balances.
+
+\subsection{Seven chains}\label{sec:seven}
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+receipts on & traced & moved & first move within 1 h & made 5 moves & at a hub\\
+\midrule
+\tablerows{out/tab_main_seven.tex}
+\bottomrule
+\end{tabular}
+\caption{The first seven chains. The windows of Base and Tron are three days, the others seven.}\label{tab:seven}
+\end{table}
+Table~\ref{tab:seven} gives the main figures. Most large receipts move on, and many move quickly: within ten
+minutes of arrival 76 per cent of the Base value had made its first move, about half of the USDC on Ethereum
+and Arbitrum, and 18 per cent of the XRP. How far value gets differs much more than whether it moves. Five
+moves had been made by 58 per cent of the Base value and 49 per cent of the Tron value, both in three days,
+and by 40 per cent of the Bitcoin value in a week, against 4 to 24 per cent for ether, BNB and the
+stablecoins of Ethereum and Arbitrum (Figure~\ref{fig:moves}). On the account chains a large part ends at a
+hub; on Arbitrum a further 41 per cent of the traced USDC ends at the zero address, where a bridge burn goes.
+One receipt can end in many places, on average in 38 holdings of at least a thousandth of a receipt on Tron,
+19 on Bitcoin, 7 for XRP, 5 for ether and fewer than 2 on Arbitrum and Base. The three-day rows are not to be
+compared closely with the weekly ones, and the RLUSD row rests on 135 receipts.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.86\textwidth, height=7.4cm, xlabel={$k$, number of moves}, ylabel={per cent that made at least $k$},
+  xtick={1,2,3,5,8,12}, ymin=0, ymax=102, legend columns=3, legend cell align=left,
+  legend style={font=\scriptsize, at={(0.5,-0.18)}, anchor=north, draw=none}]
+\input{out/fig_moves.tex}
+\end{axis}
+\end{tikzpicture}
+\caption{Share of the traced value that made at least $k$ moves within the window.}\label{fig:moves}
+\end{figure}
+
+\subsection{The rule}\label{sec:rulecompare}
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{moved} & \multicolumn{2}{c}{made 5 moves} & \multicolumn{2}{c}{at a hub} & \multicolumn{2}{c}{dust, unmatched}\\
+receipts on & prop. & FIFO & prop. & FIFO & prop. & FIFO & prop. & FIFO\\
+\midrule
+\tablerows{out/tab_rules.tex}
+\bottomrule
+\end{tabular}
+\caption{The proportional rule against first in, first out.}\label{tab:rules}
+\end{table}
+The two rules agree closely on whether value moved and differ more on where it went (Table~\ref{tab:rules}).
+At the end of the window 63 per cent of the Base value is at a hub under the proportional rule and 79 under
+first in, first out, 59 against 51 for BNB and 45 against 39 for RLUSD; elsewhere the two are within five
+points. Proportional tracing cuts a receipt more often into pieces too small to follow.
+
+On one day of Ethereum we also traced 100 ether receipts with the local push ranking of \cite{tracer}
+(\phantomsection\label{n:alpha}$\alpha=0.15$, $\beta=0.7$, $\varepsilon=0.001$). The median number of accounts reached is 496 under the
+proportional rule, 3 under first in, first out and 7103 under the ranking. The twenty largest accounts of any
+two of the three methods share 68 to 83 per cent (of the shorter list where there are fewer than twenty), and
+a quarter of the ranking's score falls on accounts that the proportional trace never reaches.
+
+\subsection{The two assumptions}\label{sec:assump}
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{moved} & \multicolumn{4}{c}{made 5 moves}\\
+receipts on & $B^\ast$ & $B^{+}$ & $B^\ast$ & $B^{+}$ & $h=100$ & $h=10^4$\\
+\midrule
+\tablerows{out/tab_sens.tex}
+\bottomrule
+\end{tabular}
+\caption{Smallest and larger opening balances, and three limits for a hub. A dash means that there is no
+balance to assume.}\label{tab:sens}
+\end{table}
+These move the results more than the choice of rule does (Table~\ref{tab:sens}), and any figure for how far
+value travels should be read with them. With the larger balances the share that moved falls to between 38 and 55 per cent in the chains of
+Table~\ref{tab:sens} that have balances.
+Under first in, first out nothing moves at all, as Lemma~\ref{lem:stop} says it must on a single account
+whose opening balance is at least $O$. An account that only passes money on still holds, under $B^{+}$, as
+much as it paid; if the receipt and its payment are all that the account does, half of the receipt stays
+behind under the proportional rule. By
+Lemma~\ref{lem:mono} a larger opening balance cannot increase what has left one account, and the smallest
+balance is the choice that gives the most movement from the first holder; Example~\ref{ex:nonmono} shows that
+no general statement of this kind holds further along a path. Across the three hub limits the share that moved varies by at most 8 points for BNB and 12 for XRP, and by
+less elsewhere, while how far value gets changes a great deal.
+
+\subsection{Swaps}\label{sec:swaps}
+At most 3.2 per cent of the value of any set ends in another asset. Value does pass through swaps and back: an RLUSD receipt
+goes through 2.5 swaps on average and an XRP receipt through 0.26. On Base the count is 11 per 100 receipts
+under first in, first out and close to none under the proportional rule.
+
+\subsection{Ten further chains}\label{sec:further}
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+receipts on & traced & moved & first move within 1 h & made 5 moves & at a hub\\
+\midrule
+\tablerows{out/tab_main_more.tex}
+\bottomrule
+\end{tabular}
+\caption{Ten further chains. The windows differ in length and in how they were read
+(Table~\ref{tab:data}).}\label{tab:more}
+\end{table}
+Litecoin moves furthest of all series read over a week: 65 per cent made five moves against 40 on Bitcoin,
+and 84 per cent of its inputs spend outputs made inside the window. The two rules again agree on whether
+value moved, within four points; the widest gap in the share that made five moves is for USDT on
+Avalanche, where 39 per cent made five moves under the proportional rule and 56 under first in, first out, on 29 receipts. Several rows of
+Table~\ref{tab:more} rest on small samples and should be read as such. Two remarks on the data: some rows are
+listed more than once in the daily dumps, and one is kept for each output and spend; and on 3 and 4 December
+the Dash files hold about 20 million outputs of 546 duffs, the smallest amount the network relays, made by
+some 7000 transactions and carrying under 0.01 per cent of the value of those days.
+
+\subsection{One day in six years}\label{sec:years}
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Bitcoin} & \multicolumn{3}{c}{Ethereum, ETH}\\
+1 December of & moved & 5 moves & at a hub & moved & 5 moves & at a hub\\
+\midrule
+\tablerows{out/tab_years.tex}
+\bottomrule
+\end{tabular}
+\caption{Receipts from the first quarter of 1 December followed to the end of the same day.}\label{tab:years}
+\end{table}
+Table~\ref{tab:years} repeats the measurement on the same calendar day in six years. These are single days,
+so they do not separate a trend from the choice of day. A hub here has 1000 counterparties within one day,
+a higher bar than the same number over a week.
+
+\section{Across chains}\label{sec:cross}
+
+A bridge moves value from one ledger to another. To follow it one has to know which arrival belongs to which
+send, either from the bridge's own record or by guessing.
+
+\subsection{Matching bridge transfers}\label{sec:match}
+Circle's transfer protocol (\phantomsection\label{n:cctp}CCTP) \cite{cctp} burns USDC on one chain and mints it on another, and
+both steps are logged. A version~1 burn and its mint carry the same source chain and nonce; a version~2 mint
+is matched to the earliest unused burn with the same source, destination, sender, recipient and amount, and a
+mint is never matched to a later burn. Across \cite{across} takes a deposit into a pool on one chain and pays
+the recipient on the other, the two carrying the same deposit number; LayerZero token transfers
+\cite{layerzero}, used by Stargate and USDT0, log a sent and a received message with the same identifier.
+Over three days on Ethereum, Arbitrum and Base, of 9447 Circle burns bound for one of the three chains and
+made at least an hour before the window closed, 9403 found their mint (44\,343 burns went to other chains).
+In all 9491 Circle, 9679 Across and 3055 LayerZero pairs are matched; all of the first two kinds and 1122
+of the third are found among the followed transfers.
+
+\subsection{Guessing without the record}\label{sec:guess}
+Without a bridge's record one can only guess. We match a send on one chain to the earliest unused arrival to
+the same address on another chain within 30 minutes and no more than $0.5$ per cent smaller, and, as a
+\phantomsection\label{n:control}control, repeat this with every arrival moved a day later, so that no match can be true. On the
+Circle events the rule is right in 99.5 per cent of its matches and finds 27 per cent of the true pairs (the
+control gives 14 matches against 2616); recall is low because the address is the same on both sides in only
+30 per cent of pairs. Applied to all transfers of at least 1000 USDC by ordinary accounts the same rule makes
+32\,360 matches, and the control still makes 13\,765. A large part of such matches is chance, and there is
+no record to say which. The notes that some exchange services write into transactions give 3760 exact swap
+pairs among Bitcoin, Ethereum and the XRP Ledger, 3027 of them from Ethereum to Bitcoin; they are counted but
+not traced.
+
+\subsection{Tracing on the joined ledger}\label{sec:joined}
+A matched burn goes to an account for value in transit and the mint is paid from it, so that a trace crosses
+the bridge.
+The block clocks of two chains can disagree by a few seconds, so a mint or fill stamped before its burn or
+deposit is moved to one second after it. The same receipts are traced on the three ledgers kept apart, with the Circle links alone and
+with all three protocols. One set of receipts is taken on each chain as before; a second is drawn from all
+USDC paid out by a matched bridge early in the window to an account that is not a hub, with no minimum size.
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{made 5 moves} & \multicolumn{3}{c}{at a hub}\\
+receipts on & apart & CCTP & joined & apart & CCTP & joined\\
+\midrule
+\tablerows{out/tab_joined.tex}
+\bottomrule
+\end{tabular}
+\caption{USDC on three chains over three days, proportional rule: ledgers kept apart, joined by the Circle
+links, and joined by all three protocols.}\label{tab:joined}
+\end{table}
+Joining matters most for receipts that had just crossed a bridge (Table~\ref{tab:joined}); most of the
+difference comes from Across and LayerZero, without whose links a trace stops at the bridge. For receipts on
+Arbitrum, 5 per cent of the value turns out to be on Ethereum at the end, which the chain by chain trace
+loses; receipts on Ethereum and Base barely change. The bridged receipts are often small (the Across
+transfers average 850 to 4600 USDC, the Circle transfers between Arbitrum and Base 6300 to 9700, those to or
+from Ethereum 69\,000 to 143\,000), so the change for them says little about large sums. Between 6 and 11 per
+cent of the senders on the smaller of two chains also sent a transaction on the other.
+
+\section{Limits}\label{sec:limits}
+The measurement covers one window in December 2026, apart from Table~\ref{tab:years} and Aptos. Balances
+before the window are unknown. A hub ends a trace, and hubs are found by counting counterparties, not from
+labels, so some large private accounts are counted as hubs and some small services are not; on Arbitrum and
+Base the value ``at a hub'' includes value swapped into tokens that are not followed or into native ether.
+Receipts are drawn from transactions someone else sent, so money that returns from one's own swap or
+withdrawal is not sampled, and where the first payer stands in for the sender some such receipts may be. For
+BNB only the transaction table is read, so failed transactions cannot be told apart and transfers inside
+contract calls are missed. A receipt taken late in a window has less time to move: on Polygon, drawing from
+the whole day instead of its first quarter gives 93 per cent moved and 50 per cent making five moves for USDC
+(against 98 and 60). Cross-chain tracing follows three protocols on three chains. A second program, written
+separately, recomputed the main figures for Bitcoin, Tron, the XRP asset of the XRP Ledger, Polygon and
+Avalanche; at $h=1000$, with the proportional rule and the smallest opening balances, its shares agree with
+ours to within $2.5$ points. The other rows have not been recomputed that way.
+
+\section{Open problems}\label{sec:open}
+\begin{enumerate}
+\item Bounds that hold for every opening balance. For an account at distance two or more from the receipt,
+find the smallest and largest marked value it can receive as each intermediate account's opening balance runs
+over $[B^\ast,\infty)$. The induction in Lemma~\ref{lem:mono} uses that the amounts received do not depend
+on $B$, which fails one step further, and by Example~\ref{ex:nonmono} the extremes need not be at the ends.
+Can they be found in time polynomial in the number of transfers?
+\item How much of the gap between $B^\ast$ and the true balance does a longer look back close, and how fast
+with the length of the window before the receipts? The lemmas use only the transfers of the window, which
+bound the balance from below and say nothing about how far off the bound is.
+\item Is there a criterion for where to stop, from the public ledger alone, under which the share that makes
+five moves is stable when its parameter is changed? A count of counterparties does not give one, since by
+Table~\ref{tab:sens} the share follows the limit $h$.
+\item What precision and recall can a matching rule reach on bridge transfers from addresses, amounts and
+times alone, and can its errors be estimated without exact links? Exact links exist only for protocols that
+log them, and the control of Section~\ref{sec:guess} shows that rules of this kind also match by chance.
+\item How much do the figures of Tables~\ref{tab:seven} and~\ref{tab:more} vary from week to week? One
+window was measured, and the intervals describe only the sampling of receipts within it.
+\end{enumerate}
+
+\section*{Code and data availability}\label{sec:code}
+The paper and its source are at \url{https://github.com/yspennstate/how-far-value-travels-public-blockchains}.
+The programs, the result files with all intervals and the list of every input file, with sizes and checksums,
+are at \url{https://github.com/yspennstate/bitcoin-value-tracing} in the folder \texttt{chains} (commit
+\texttt{c52bfd6}). That repository holds totals only and no copy of the chain data. The research methodology is
+documented at \url{https://github.com/yspennstate/math-brain-public}, and the Math Brain research atlas is at
+\url{https://yspennstate.github.io/math-brain/}.
+
+\section*{Acknowledgments}
+The author acknowledges the Math Brain~\cite{MathBrain,MathBrainPaper} and Brain
+Framework~\cite{BrainFramework} research infrastructure used during this study, a research memory that Claude
+(Anthropic) and Codex (OpenAI) agents have built.
+
+\section*{Funding}
+The research presented in this paper was supported by the European Research Council (ERC) under the European
+Union's Horizon Europe research and innovation program (grant agreement No.~101041711). It was also supported
+by the Simons Foundation as part of the Collaboration on the Mathematical and Scientific Foundations of Deep
+Learning, by Convex Nexus Capital, by the Israel Science Foundation (grant numbers 2258/19 and 4101/25), and
+by Axia through the BRAG Research Partnership. Computational resources were provided in part by Google
+Cloud through its education credits program (credit 530550103).
+
+\section*{Declaration of competing interest}
+The author has a management role and holds equity in Convex Nexus Capital, which is included in the funding
+declaration above.
+
+\section*{Declaration of generative AI and AI-assisted technologies}
+The author chose the subject and directed the work. Claude agents made by Anthropic, mainly Claude Sonnet 5.6,
+wrote the programs in Python and ran the measurement on rented cloud servers. Claude agents also derived the
+statements and proofs of Section~\ref{sec:model} and wrote the manuscript, the tables and the figure, with a
+coordinating Claude agent dividing the work into bounded tasks. A further Claude agent checked the results and
+recomputed the main figures for Bitcoin, Tron, the XRP asset of the XRP Ledger, Polygon and Avalanche with a
+program of its own. A separate Claude agent (Claude Sonnet 5.6) then reviewed
+the proofs and compared selected numbers with the result files.
+The other chains were not recomputed. The tables are generated from the result files that the programs write,
+and no proof assistant was used.
+
+The proportional rule is due to M\"oser, B\"ohme and Breuker \cite{moser}, first in, first out was argued for by
+Anderson, Shumailov and Ahmed \cite{anderson} after Clayton's case, and the ranking method used for comparison
+is that of Wu et al.\ \cite{tracer}. The work was done in December 2026. The author takes full responsibility
+for the content of this paper.
+
+\begin{thebibliography}{99}
+\bibitem{reid} F. Reid and M. Harrigan, An analysis of anonymity in the Bitcoin system, in \emph{2011 IEEE
+Third International Conference on Social Computing}, 2011, 1318--1326.
+\href{https://arxiv.org/abs/1107.4524}{arXiv:1107.4524}.
+\bibitem{meiklejohn} S. Meiklejohn, M. Pomarole, G. Jordan, K. Levchenko, D. McCoy, G. M. Voelker and
+S. Savage, A fistful of bitcoins: characterizing payments among men with no names, in \emph{Proceedings of
+the 2013 Internet Measurement Conference}, 2013, 127--140.
+\href{https://doi.org/10.1145/2504730.2504747}{doi:10.1145/2504730.2504747}.
+\bibitem{moser} M. M\"oser, R. B\"ohme and D. Breuker, Towards risk scoring of bitcoin transactions, in
+\emph{Financial Cryptography and Data Security: FC 2014 Workshops}, Lecture Notes in Computer Science 8438,
+Springer, 2014, 16--32. \href{https://doi.org/10.1007/978-3-662-44774-1_2}{doi:10.1007/978-3-662-44774-1\_2}.
+\bibitem{anderson} R. Anderson, I. Shumailov and M. Ahmed, Making Bitcoin legal, in \emph{Security Protocols
+XXVI}, Lecture Notes in Computer Science, Springer, 2018, 243--253.
+\href{https://doi.org/10.1007/978-3-030-03251-7_29}{doi:10.1007/978-3-030-03251-7\_29}.
+\bibitem{tironsakkul19} T. Tironsakkul, M. Maarek, A. Eross and M. Just, Probing the mystery of
+cryptocurrency theft: an investigation into methods for taint analysis, 2019.
+\href{https://arxiv.org/abs/1906.05754}{arXiv:1906.05754}.
+\bibitem{tironsakkul20} T. Tironsakkul, M. Maarek, A. Eross and M. Just, Tracking mixed bitcoins, 2020.
+\href{https://arxiv.org/abs/2009.14007}{arXiv:2009.14007}.
+\bibitem{ahmedrengers} M. Ahmed-Rengers, I. Shumailov and R. Anderson, Tendrils of crime: visualizing the
+diffusion of stolen bitcoins, 2019. \href{https://arxiv.org/abs/1901.01769}{arXiv:1901.01769}.
+\bibitem{provenance} C. Kosyfaki and N. Mamoulis, Provenance in temporal interaction networks, 2021.
+\href{https://arxiv.org/abs/2110.05041}{arXiv:2110.05041}.
+\bibitem{acl} R. Andersen, F. Chung and K. Lang, Local graph partitioning using PageRank vectors, in
+\emph{47th Annual IEEE Symposium on Foundations of Computer Science}, 2006, 475--486.
+\href{https://doi.org/10.1109/FOCS.2006.44}{doi:10.1109/FOCS.2006.44}.
+\bibitem{tracer} Z. Wu, J. Liu, J. Wu, Z. Zheng and T. Chen, TRacer: scalable graph-based transaction tracing
+for account-based blockchain trading systems, \emph{IEEE Trans. Inf. Forensics Secur.} \textbf{18} (2023),
+2609--2621. \href{https://doi.org/10.1109/TIFS.2023.3266162}{doi:10.1109/TIFS.2023.3266162}.
+\bibitem{yousaf} H. Yousaf, G. Kappos and S. Meiklejohn, Tracing transactions across cryptocurrency ledgers,
+in \emph{28th USENIX Security Symposium}, 2019. \href{https://arxiv.org/abs/1810.12786}{arXiv:1810.12786}.
+\bibitem{yan} T. Yan, C. Huang and C. Tessone, Tracing cross-chain transactions between EVM-based
+blockchains: an analysis of Ethereum--Polygon bridges, 2025.
+\href{https://arxiv.org/abs/2504.15449}{arXiv:2504.15449}.
+\bibitem{connector} D. Lin, J. Wu, Y. Su, Z. Zheng, Y. Nan, Q. Zhang, B. Song and Z. Zheng, CONNECTOR:
+enhancing the traceability of decentralized bridge applications via automatic cross-chain transaction
+association, \emph{IEEE Trans. Inf. Forensics Secur.} \textbf{20} (2025), 7588--7601.
+\href{https://doi.org/10.1109/TIFS.2025.3588249}{doi:10.1109/TIFS.2025.3588249}.
+\bibitem{abctracer} D. Lin, Z. Zheng, J. Wu, J. Yang, K. Lin, H. Xiao, B. Song and Z. Zheng, Track and
+trace: automatically uncovering cross-chain transactions in the multi-blockchain ecosystems, \emph{IEEE
+Trans. Serv. Comput.} \textbf{18} (2025), 4291--4303.
+\href{https://doi.org/10.1109/TSC.2025.3618729}{doi:10.1109/TSC.2025.3618729}.
+\bibitem{sok} H. Zheng, Q. Fu, J. Liu, Q. Wang, W. Wang and T. H. Yuen, SoK: cross-chain transaction
+identification and matching, 2026. \href{https://arxiv.org/abs/2608.17532}{arXiv:2608.17532}.
+\bibitem{victor} F. Victor, Address clustering heuristics for Ethereum, in \emph{Financial Cryptography and
+Data Security}, 2020, 617--633.
+\href{https://doi.org/10.1007/978-3-030-51280-4_33}{doi:10.1007/978-3-030-51280-4\_33}.
+\bibitem{smith} R. D. Smith, Bitcoin average dormancy: a measure of turnover and trading activity,
+\emph{Ledger} \textbf{3} (2018), 91--99. doi:10.5195/ledger.2018.99.
+
+\bibitem{velocity} Y. Zhang, M. Chegeni and C. Tessone, Velocity, holding time and lifespan of
+cryptocurrency in transactions, 2024. arXiv:2406.16587.
+
+\bibitem{note} Y. Shmalo, Tracing value through a UTXO ledger: integer pro rata and first-in-first-out,
+2026. \href{https://doi.org/10.5281/zenodo.25617711}{doi:10.5281/zenodo.25617711}.
+\bibitem{flows} Y. Shmalo, How value moves through the Bitcoin ledger: fragmentation, large outputs and
+reach, 2026. \href{https://doi.org/10.5281/zenodo.25617782}{doi:10.5281/zenodo.25617782}.
+\bibitem{aws} AWS Public Blockchain Data, Registry of Open Data on AWS, accessed December 2026.
+\url{https://registry.opendata.aws/aws-public-blockchain/}.
+\bibitem{blockchair} Blockchair, daily database dumps, accessed December 2026.
+\url{https://gz.blockchair.com/}.
+\bibitem{cctp} Circle, Cross-Chain Transfer Protocol, documentation, accessed December 2026.
+\url{https://developers.circle.com/cctp}.
+\bibitem{across} Across Protocol, documentation, accessed December 2026. \url{https://docs.across.to/}.
+\bibitem{layerzero} LayerZero, documentation, accessed December 2026. \url{https://docs.layerzero.network/}.
+\bibitem{BrainFramework} Y. Shmalo, \emph{Brain Framework: public description of the method}, 2026,
+\url{https://github.com/yspennstate/brain-framework-public}.
+\bibitem{MathBrain} Y. Shmalo, \emph{Math Brain}, public research repository, 2026,
+\url{https://github.com/yspennstate/math-brain-public}.
+\bibitem{MathBrainPaper} Y. Shmalo, \emph{Math Brain: shared, auditable memory for multi-agent mathematical
+research}, preprint, 2026, \href{https://doi.org/10.5281/zenodo.24156239}{doi:10.5281/zenodo.24156239}.
+\end{thebibliography}
+
+\clearpage
+\section*{Table of notation}\label{sec:notation}
+{\small\renewcommand{\arraystretch}{1.0}\setlength{\pdflinkmargin}{0pt}\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.49\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}@{}}
+\hline Symbol & Meaning & Section & Definition\\ \hline\endfirsthead
+\hline Symbol & Meaning & Section & Definition\\ \hline\endhead
+\hline\endfoot
+$d_t$ & net change of an account in one asset in its $t$-th transaction & \hyperref[sec:accounts]{\S\ref*{sec:accounts}} & \hyperref[n:net]{p.~\pageref*{n:net}}\\\noalign{\vskip6pt}
+$B$ & opening balance: what the account held before the window & \hyperref[sec:accounts]{\S\ref*{sec:accounts}} & \hyperref[n:open]{p.~\pageref*{n:open}}\\\noalign{\vskip6pt}
+$T$ & number of transactions that touch the account & \hyperref[sec:accounts]{\S\ref*{sec:accounts}} & \hyperref[n:net]{p.~\pageref*{n:net}}\\\noalign{\vskip6pt}
+$b_n$ & balance after $n$ changes & \hyperref[sec:accounts]{\S\ref*{sec:accounts}} & \hyperref[n:open]{p.~\pageref*{n:open}}\\\noalign{\vskip6pt}
+$O$ & sum of all payments of the account in the window & \hyperref[sec:accounts]{\S\ref*{sec:accounts}} & \hyperref[n:out]{p.~\pageref*{n:out}}\\\noalign{\vskip6pt}
+$B^\ast$ & smallest admissible opening balance & \hyperref[sec:accounts]{\S\ref*{sec:accounts}} & \hyperref[n:bstar]{p.~\pageref*{n:bstar}}\\\noalign{\vskip6pt}
+$B^{+}$ & larger opening balance, $B^\ast+O$ & \hyperref[sec:accounts]{\S\ref*{sec:accounts}} & \hyperref[n:bplus]{p.~\pageref*{n:bplus}}\\\noalign{\vskip6pt}
+receipt & one payment into an account, chosen to be traced & \hyperref[sec:rules]{\S\ref*{sec:rules}} & \hyperref[n:receipt]{p.~\pageref*{n:receipt}}\\\noalign{\vskip6pt}
+proportional rule & a payment carries the marked fraction of the balance & \hyperref[sec:rules]{\S\ref*{sec:rules}} & \hyperref[n:prop]{p.~\pageref*{n:prop}}\\\noalign{\vskip6pt}
+first in, first out (FIFO) & a payment carries the oldest units of the balance & \hyperref[sec:rules]{\S\ref*{sec:rules}} & \hyperref[n:fifo]{p.~\pageref*{n:fifo}}\\\noalign{\vskip6pt}
+$p$, $m$, $b$ & a payment, the marked value and the balance before it & \hyperref[sec:rules]{\S\ref*{sec:rules}} & \hyperref[n:prop]{p.~\pageref*{n:prop}}\\\noalign{\vskip6pt}
+pooling & marked value of several payers divided among the payees & \hyperref[sec:rules]{\S\ref*{sec:rules}} & \hyperref[n:split]{p.~\pageref*{n:split}}\\\noalign{\vskip6pt}
+swap & the sender gives one asset and receives another & \hyperref[sec:rules]{\S\ref*{sec:rules}} & \hyperref[n:swap]{p.~\pageref*{n:swap}}\\\noalign{\vskip6pt}
+move & arrival of marked value at a new owner & \hyperref[sec:rules]{\S\ref*{sec:rules}} & \hyperref[n:move]{p.~\pageref*{n:move}}\\\noalign{\vskip6pt}
+change & output paid back to an address among the inputs & \hyperref[sec:utxo]{\S\ref*{sec:utxo}} & \hyperref[n:change]{p.~\pageref*{n:change}}\\\noalign{\vskip6pt}
+hub, $h$ & account with at least $h$ counterparties, not followed further & \hyperref[sec:hubs]{\S\ref*{sec:hubs}} & \hyperref[n:hub]{p.~\pageref*{n:hub}}\\\noalign{\vskip6pt}
+destroyed & value sent to the zero address & \hyperref[sec:hubs]{\S\ref*{sec:hubs}} & \hyperref[n:dest]{p.~\pageref*{n:dest}}\\\noalign{\vskip6pt}
+unmatched & value taken in a transaction with no recipient & \hyperref[sec:hubs]{\S\ref*{sec:hubs}} & \hyperref[n:unmatched]{p.~\pageref*{n:unmatched}}\\\noalign{\vskip6pt}
+dust & parts below $10^{-4}$ of a receipt, set aside & \hyperref[sec:hubs]{\S\ref*{sec:hubs}} & \hyperref[n:dust]{p.~\pageref*{n:dust}}\\\noalign{\vskip6pt}
+$P_n$, $m_n$ & total paid and marked value left after $n$ changes & \hyperref[sec:opening]{\S\ref*{sec:opening}} & \hyperref[lem:mono]{p.~\pageref*{lem:mono}}\\\noalign{\vskip6pt}
+$H$, $D$ & the two recipients of the example & \hyperref[sec:opening]{\S\ref*{sec:opening}} & \hyperref[ex:nonmono]{p.~\pageref*{ex:nonmono}}\\\noalign{\vskip6pt}
+batch & one of 20 groups of receipts, used for the intervals & \hyperref[sec:data]{\S\ref*{sec:data}} & \hyperref[n:batch]{p.~\pageref*{n:batch}}\\\noalign{\vskip6pt}
+$k$ & number of moves in the figure of moves & \hyperref[sec:seven]{\S\ref*{sec:seven}} & \hyperref[fig:moves]{p.~\pageref*{fig:moves}}\\\noalign{\vskip6pt}
+$\alpha$, $\beta$, $\varepsilon$ & the constants of the local push ranking of Wu et al. & \hyperref[sec:rulecompare]{\S\ref*{sec:rulecompare}} & \hyperref[n:alpha]{p.~\pageref*{n:alpha}}\\\noalign{\vskip6pt}
+CCTP & Circle's cross-chain transfer protocol & \hyperref[sec:match]{\S\ref*{sec:match}} & \hyperref[n:cctp]{p.~\pageref*{n:cctp}}\\\noalign{\vskip6pt}
+control & the guessing rule with arrivals moved a day later & \hyperref[sec:guess]{\S\ref*{sec:guess}} & \hyperref[n:control]{p.~\pageref*{n:control}}\\
+\end{longtable}}
+\end{document}
